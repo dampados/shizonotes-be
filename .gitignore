@@ -8,7 +8,7 @@ app
 *.exe
 *.exe~
 *.dll
-*.so
+*.soа
 *.dylib
 
 # Test binary, built with `go test -c`

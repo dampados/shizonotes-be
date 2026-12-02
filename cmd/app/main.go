@@ -9,6 +9,7 @@ import (
 	"shizonotes-be/internal/apperrors"
 	"shizonotes-be/internal/config"
 	"shizonotes-be/internal/handler/echoapi"
+	"shizonotes-be/internal/service"
 	"syscall"
 	"time"
 
@@ -17,7 +18,7 @@ import (
 
 func main() {
 
-	// act 0: raed configuration, spawn config holder
+	// ⚙️⚙️⚙️ act 0: read configuration, spawn config holder
 	configPointer, err := config.Load()
 	if err != nil {
 		if errors.Is(err, apperrors.ErrConfigFileNotFound) {
@@ -28,20 +29,24 @@ func main() {
 			panic(err)
 		}
 	}
+	// ⚙️⚙️⚙️ CONFIG
 
-	// act 1: spawn everything we control from the MAIN
-	e := echo.New()
+	// ☝️☝️☝️ act 1: spawn everything we control from the MAIN
+	echoPointer := echo.New()
+	svcPointer := service.NewMainService() // here we put repo btw... // TODO get to the repo
+	// ☝️☝️☝️ direct access from the main: infastructure
 
-	// act 2: middleware?
+	// 🚪🚪🚪 act 3: spawn rest api handler
+	// ATTENTION! DI starts from here
+	handler := echoapi.NewHandler(configPointer, echoPointer, svcPointer)
+	// setup routes
+	handler.SetupEcho(echoPointer)
+	// echo  here middleware?
 	// e.Use(middleware.Logger())
 	// e.Use(middleware.Recover())
+	// 🚪🚪🚪 handler
 
-	// act 3: spawn rest api handler
-	handler := echoapi.NewHandler(configPointer, e)
-	// act 3.1 setup routes
-	handler.RegisterRoutes(e)
-
-	// act 999: start + graceful shutdown!
+	// 🚀🚀🚀 act 999: start + graceful shutdown!
 	// listen to signals from OS DIRECTLY using NotifyContext
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -53,10 +58,10 @@ func main() {
 	}
 
 	// Start BLOCKS on its own + listens to the signal from OS (os.Interrup, etc.)
-	if err := sc.Start(ctx, e); err != nil {
+	if err := sc.Start(ctx, echoPointer); err != nil {
 		// e.Logger.Error("dua lipa", "error", err)
 		fmt.Printf("STARTUP FAILED: %v\n", err)
 	}
-	// BLOCKING STAGE
+	// 🚀🚀🚀 BLOCKING. server is working now
 
 }
